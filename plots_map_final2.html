@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Real Estate Plot Map</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    #map { height: 100vh; width: 100%; }
+    #filters {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: white;
+      padding: 12px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      width: 300px;
+      font-size: 13px;
+    }
+    .filter-label { font-weight: bold; margin-top: 8px; display: block; }
+    #filters input[type="text"] {
+      width: 100%;
+      padding: 4px 6px;
+      box-sizing: border-box;
+      margin-top: 2px;
+    }
+    #filters select, #filters input[type="range"] {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 2px;
+    }
+    #clearBtn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 6px 0;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+      background: #f5f5f5;
+      cursor: pointer;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div id="filters">
+  <label class="filter-label">City</label>
+  <select id="cityFilter">
+    <option value="">All cities</option>
+  </select>
+
+  <label class="filter-label">Area</label>
+  <select id="areaFilter">
+    <option value="">All areas</option>
+  </select>
+
+  <label class="filter-label">Max price (AED/ft² GFA)</label>
+  <input type="range" id="priceFilter" min="0" max="2000" value="2000" step="50">
+  <span id="priceValue">Up to 2,000</span>
+
+  <label class="filter-label">Search plot</label>
+  <input type="text" id="plotSearch" list="plotList" placeholder="Type to search...">
+  <datalist id="plotList"></datalist>
+
+  <button id="clearBtn">Clear filters</button>
+</div>
+
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+// Data generated from your CSV
+var plotData = [
+  {
+    "plotNo": null,
+    "lat": 0.234406597,
+    "lng": 32.65435056,
+    "avgPrice": 0.0,
+    "city": "Uganda",
+    "area": "Uganda",
+    "landuse": null
+  },
+  {
+    "plotNo": null,
+    "lat": 24.56024895,
+    "lng": 54.629714,
+    "avgPrice": 0.0,
+    "city": "Abu Dhabi",
+    "area": "Al Bahya",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": "H1",
+    "lat": 24.51908365,
+    "lng": 54.60703613,
+    "avgPrice": 140.0,
+    "city": "Abu Dhabi",
+    "area": "Al Bahya",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": "RBW8 - 16, 17, 18 - V01",
+    "lat": 24.44276566,
+    "lng": 54.57609634,
+    "avgPrice": 125.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "RBW8-C19",
+    "lat": 24.44383758,
+    "lng": 54.57519689,
+    "avgPrice": 668.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "7 stars Hotel",
+    "lat": 24.43434981,
+    "lng": 54.55026874,
+    "avgPrice": 0.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": null
+  },
+  {
+    "plotNo": "RBW2-30",
+    "lat": 24.45143213,
+    "lng": 54.61082607,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "RBW8-C22",
+    "lat": 24.44328061,
+    "lng": 54.57697127,
+    "avgPrice": 240.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "RBW2- 34",
+    "lat": 24.45305852,
+    "lng": 54.61064802,
+    "avgPrice": 774.0,
+    "city": "Abu Dhabi",
+    "area": "Al Raha Beach",
+    "landuse": "Residential and Retail"
+  },
+  {
+    "plotNo": "Tamouh / Sukuk",
+    "lat": 24.4938715,
+    "lng": 54.39747893,
+    "avgPrice": 262.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "S2 C01",
+    "lat": 24.51227483,
+    "lng": 54.40503962,
+    "avgPrice": 321.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "S2 C02",
+    "lat": 24.51189135,
+    "lng": 54.40763196,
+    "avgPrice": 185.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "L_2014",
+    "lat": 24.48458136,
+    "lng": 54.41163484,
+    "avgPrice": 136.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "DAS - RR2-C16",
+    "lat": 24.48614452,
+    "lng": 54.40151117,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DAS -  C17b",
+    "lat": 24.48559784,
+    "lng": 54.40066338,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "DAD - S2 C01",
+    "lat": 24.51215024,
+    "lng": 54.40505773,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "S3 - C07 V-0.3",
+    "lat": 24.50330073,
+    "lng": 54.40844674,
+    "avgPrice": 180.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential/Retail/ Nursery"
+  },
+  {
+    "plotNo": "IMKAN RS-4_H-01",
+    "lat": 24.50347533,
+    "lng": 54.41760327,
+    "avgPrice": 0.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Commercial"
+  },
+  {
+    "plotNo": "IMKAN RS-4_R-05",
+    "lat": 24.50271987,
+    "lng": 54.41692191,
+    "avgPrice": 0.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT-2-C1, c2, C15, C15a",
+    "lat": 24.49654276,
+    "lng": 54.39527278,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "RR2-C15",
+    "lat": 24.48626169,
+    "lng": 54.40138247,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "RR2 - C16 - S5 - C14",
+    "lat": 24.48173702,
+    "lng": 54.40656605,
+    "avgPrice": 111.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RR3 C 9",
+    "lat": 24.4912715,
+    "lng": 54.40803441,
+    "avgPrice": 140.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT3-C46-ADM C46",
+    "lat": 24.49665835,
+    "lng": 54.40204099,
+    "avgPrice": 137.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Mixed use (residential + offices)"
+  },
+  {
+    "plotNo": "Mair  RT2_C4",
+    "lat": 24.49758562,
+    "lng": 54.39379363,
+    "avgPrice": 340.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Offices / Retail"
+  },
+  {
+    "plotNo": "RS6-C2",
+    "lat": 24.49770892,
+    "lng": 54.40658786,
+    "avgPrice": 375.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "LULU RT3-C14",
+    "lat": 24.49643039,
+    "lng": 54.40461171,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Commercial (Residential+Hotel+Retail)"
+  },
+  {
+    "plotNo": "RT3-C31-C32",
+    "lat": 24.49303126,
+    "lng": 54.40176785,
+    "avgPrice": 213.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS1-C2",
+    "lat": 24.51052555,
+    "lng": 54.40501027,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS5-C16 (old No RS5-C14)",
+    "lat": 24.50128337,
+    "lng": 54.40934581,
+    "avgPrice": 239.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS3-C9-C33-C34",
+    "lat": 24.50501253,
+    "lng": 54.4111944,
+    "avgPrice": 175.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Commercial/Residential"
+  },
+  {
+    "plotNo": "RR2-C4",
+    "lat": 24.48710857,
+    "lng": 54.40016511,
+    "avgPrice": 170.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RR2-C6",
+    "lat": 24.48706926,
+    "lng": 54.40265114,
+    "avgPrice": 152.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RR2-C15",
+    "lat": 24.48655146,
+    "lng": 54.402583,
+    "avgPrice": 180.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential/office/Commercial"
+  },
+  {
+    "plotNo": "RR2-C4-C6-C15",
+    "lat": 24.48650273,
+    "lng": 54.40265808,
+    "avgPrice": 300.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Commercial/Residential"
+  },
+  {
+    "plotNo": "RT2-C6",
+    "lat": 24.49797951,
+    "lng": 54.39641854,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "RT3-C35",
+    "lat": 24.4936892,
+    "lng": 54.3993763,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Investement"
+  },
+  {
+    "plotNo": "RR2-C3",
+    "lat": 24.48624432,
+    "lng": 54.39965151,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential Apartments"
+  },
+  {
+    "plotNo": "RT6-C11",
+    "lat": 24.48970437,
+    "lng": 54.40929628,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "RT3-C1-C2",
+    "lat": 24.48926586,
+    "lng": 54.40409293,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential, Commercial & Retail"
+  },
+  {
+    "plotNo": "RT6-C34a",
+    "lat": 24.48565751,
+    "lng": 54.41217927,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT6-C33",
+    "lat": 24.48525421,
+    "lng": 54.41203494,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS6-C3",
+    "lat": 24.49736721,
+    "lng": 54.40656005,
+    "avgPrice": 556.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RR4-C15",
+    "lat": 24.48093695,
+    "lng": 54.4071692,
+    "avgPrice": 240.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS2-C6-C24",
+    "lat": 24.50903402,
+    "lng": 54.4114122,
+    "avgPrice": 304.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "RR5-C3",
+    "lat": 24.48468733,
+    "lng": 54.40929924,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS5-C3-C4",
+    "lat": 24.50027132,
+    "lng": 54.40883545,
+    "avgPrice": 210.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS5-C2",
+    "lat": 24.50068793,
+    "lng": 54.40887874,
+    "avgPrice": 220.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT4-C118",
+    "lat": 24.50022912,
+    "lng": 54.39979438,
+    "avgPrice": 180.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "branded residence"
+  },
+  {
+    "plotNo": "RR3-C5",
+    "lat": 24.48829026,
+    "lng": 54.40529522,
+    "avgPrice": 180.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RS5-C9",
+    "lat": 24.49795315,
+    "lng": 54.40915426,
+    "avgPrice": 209.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT6-C7",
+    "lat": 24.49045214,
+    "lng": 54.40761585,
+    "avgPrice": 175.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RR5-C3",
+    "lat": 24.48468733,
+    "lng": 54.40929924,
+    "avgPrice": 141.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RT6-C10",
+    "lat": 24.49024469,
+    "lng": 54.40924403,
+    "avgPrice": 200.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "commercial"
+  },
+  {
+    "plotNo": "RS5-C26 / S5-C35",
+    "lat": 24.49721192,
+    "lng": 54.410656,
+    "avgPrice": 266.0,
+    "city": "Abu Dhabi",
+    "area": "Al Reem Island",
+    "landuse": "commercial"
+  },
+  {
+    "plotNo": "SDW4-C14 - Moon Island",
+    "lat": 24.50574176,
+    "lng": 54.44971191,
+    "avgPrice": 1525.0,
+    "city": "Abu Dhabi",
+    "area": "Al Saadiyat -Moon Island",
+    "landuse": "Commercial"
+  },
+  {
+    "plotNo": "C7",
+    "lat": 24.42981921,
+    "lng": 54.61591,
+    "avgPrice": 90.0,
+    "city": "Abu Dhabi",
+    "area": "Masdar-Khalifa City",
+    "landuse": "hotel/ commercial"
+  },
+  {
+    "plotNo": "Ghantot 91 -91a",
+    "lat": 24.86298272,
+    "lng": 54.89389525,
+    "avgPrice": 225.0,
+    "city": "Abu Dhabi",
+    "area": "Ghantout",
+    "landuse": "Commercial-hotel"
+  },
+  {
+    "plotNo": "91 - 91a",
+    "lat": 24.86305081,
+    "lng": 54.89384164,
+    "avgPrice": 97.0,
+    "city": "Abu Dhabi",
+    "area": "Ghantout",
+    "landuse": "commercial - hotel"
+  },
+  {
+    "plotNo": "20",
+    "lat": 24.85478028,
+    "lng": 54.80205771,
+    "avgPrice": 152.0,
+    "city": "Abu Dhabi",
+    "area": "Al Jarf",
+    "landuse": "Private land - Mixed use"
+  },
+  {
+    "plotNo": "Makta3 AUH  Gateway Plot C2",
+    "lat": 24.42239955,
+    "lng": 54.48937183,
+    "avgPrice": 0.0,
+    "city": "Abu Dhabi",
+    "area": "Maktaa",
+    "landuse": null
+  },
+  {
+    "plotNo": "L_2499",
+    "lat": 24.40173947,
+    "lng": 54.68057191,
+    "avgPrice": 107.0,
+    "city": "Abu Dhabi",
+    "area": "Shamkha",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "Al Samhah East old - C1b",
+    "lat": 24.6805589,
+    "lng": 54.78117221,
+    "avgPrice": 185.0,
+    "city": "Abu Dhabi",
+    "area": "Al Samhah",
+    "landuse": "Residential and commercial"
+  },
+  {
+    "plotNo": "MI5-C1",
+    "lat": 24.49513569,
+    "lng": 54.38864327,
+    "avgPrice": 136.0,
+    "city": "Abu Dhabi",
+    "area": "Al Canal - Al Maryah Island",
+    "landuse": "Residential-Commercial"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.10115215,
+    "lng": 55.32792098,
+    "avgPrice": 375.0,
+    "city": "Dubai",
+    "area": "Barrai",
+    "landuse": "Master community"
+  },
+  {
+    "plotNo": "RC1-32",
+    "lat": 25.18157119,
+    "lng": 55.32269718,
+    "avgPrice": 325.0,
+    "city": "Dubai",
+    "area": "Bu Kadra",
+    "landuse": "Residential & Offices"
+  },
+  {
+    "plotNo": "6117265 - RC2_H-26",
+    "lat": 25.18219382,
+    "lng": 55.32485328,
+    "avgPrice": 413.0,
+    "city": "Dubai",
+    "area": "Bu Kadra",
+    "landuse": "Hotel+retail"
+  },
+  {
+    "plotNo": "RC2 44  6110438",
+    "lat": 25.18419918,
+    "lng": 55.32808138,
+    "avgPrice": 362.0,
+    "city": "Dubai",
+    "area": "Bu Kadra",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "3460198",
+    "lat": 25.19468173,
+    "lng": 55.265258,
+    "avgPrice": 393.0,
+    "city": "Dubai",
+    "area": "Business Bay",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "SZR Business Bay - 3450189",
+    "lat": 25.19578375,
+    "lng": 55.26659805,
+    "avgPrice": 0.0,
+    "city": "Dubai",
+    "area": "Business Bay",
+    "landuse": "Commercial - Offices - Residential"
+  },
+  {
+    "plotNo": "Al Sheikh zayed Rd plot 3450189",
+    "lat": 25.19638544,
+    "lng": 55.26666021,
+    "avgPrice": 440.0,
+    "city": "Dubai",
+    "area": "Business Bay",
+    "landuse": "Commercial, Residential"
+  },
+  {
+    "plotNo": "3460374",
+    "lat": 25.19027387,
+    "lng": 55.26118096,
+    "avgPrice": 700.0,
+    "city": "Dubai",
+    "area": "Business Bay",
+    "landuse": "Commercial, Residential and Hospitality"
+  },
+  {
+    "plotNo": "3466812",
+    "lat": 25.18465041,
+    "lng": 55.26290984,
+    "avgPrice": 650.0,
+    "city": "Dubai",
+    "area": "Business Bay",
+    "landuse": "Residentail apartements ,Retail and offices"
+  },
+  {
+    "plotNo": "3456898",
+    "lat": 25.19569367,
+    "lng": 55.28683651,
+    "avgPrice": 1225.0,
+    "city": "Dubai",
+    "area": "Downtown",
+    "landuse": "Commercial, Residential"
+  },
+  {
+    "plotNo": "City walk villas",
+    "lat": 25.20788876,
+    "lng": 55.26243623,
+    "avgPrice": 0.0,
+    "city": "Dubai",
+    "area": "City walk",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": "COA 9 & 10",
+    "lat": 25.08745372,
+    "lng": 55.32323312,
+    "avgPrice": 360.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Offices + Residential + Retail"
+  },
+  {
+    "plotNo": "6465271",
+    "lat": 25.09191611,
+    "lng": 55.32909347,
+    "avgPrice": 270.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "6465336",
+    "lat": 25.0896854,
+    "lng": 55.32436551,
+    "avgPrice": 249.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Commercial & hospitality"
+  },
+  {
+    "plotNo": "6464982",
+    "lat": 25.07654346,
+    "lng": 55.32133353,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "COA Villas",
+    "landuse": "70% Villas - 30% Apartment"
+  },
+  {
+    "plotNo": "6460177",
+    "lat": 25.0900821,
+    "lng": 55.32408812,
+    "avgPrice": 240.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Commercial / Hospitality"
+  },
+  {
+    "plotNo": "6465271",
+    "lat": 25.09186376,
+    "lng": 55.32900766,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Commercial / Residential"
+  },
+  {
+    "plotNo": "6465307",
+    "lat": 25.08392999,
+    "lng": 55.32815779,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Commercial / Residential"
+  },
+  {
+    "plotNo": "6466917",
+    "lat": 25.08247013,
+    "lng": 55.32330427,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Commercial-hotel-residential"
+  },
+  {
+    "plotNo": "6466952",
+    "lat": 25.09408725,
+    "lng": 55.32907805,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Residential Apartments + offices"
+  },
+  {
+    "plotNo": "6466996",
+    "lat": 25.08861071,
+    "lng": 55.32416153,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "City of Arabia",
+    "landuse": "Hospitality"
+  },
+  {
+    "plotNo": "A-005-002A",
+    "lat": 25.10703749,
+    "lng": 55.16590524,
+    "avgPrice": 1137.0,
+    "city": "Dubai",
+    "area": "Cordoba - Sufouh 2 - 57",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": "6484094 - RC-E-023B",
+    "lat": 25.08921732,
+    "lng": 55.379035,
+    "avgPrice": 250.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Offices + Residential + Retail"
+  },
+  {
+    "plotNo": "RC-A-002- 6488524",
+    "lat": 25.09978144,
+    "lng": 55.3743674,
+    "avgPrice": 240.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Commercial and Residential"
+  },
+  {
+    "plotNo": "6488530",
+    "lat": 25.09849824,
+    "lng": 55.37219686,
+    "avgPrice": 298.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6488581",
+    "lat": 25.08839458,
+    "lng": 55.38031924,
+    "avgPrice": 281.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6488582",
+    "lat": 25.0885332,
+    "lng": 55.38038272,
+    "avgPrice": 209.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6489095",
+    "lat": 25.09575764,
+    "lng": 55.37801517,
+    "avgPrice": 334.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6489154",
+    "lat": 25.09814219,
+    "lng": 55.3761,
+    "avgPrice": 220.0,
+    "city": "Dubai",
+    "area": "DLRC",
+    "landuse": "Residential + commercial"
+  },
+  {
+    "plotNo": "9115744",
+    "lat": 25.0623458,
+    "lng": 55.40812608,
+    "avgPrice": 350.0,
+    "city": "Dubai",
+    "area": "Dubai AL Ain",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": "DDD",
+    "lat": 25.19006636,
+    "lng": 55.30138454,
+    "avgPrice": 350.0,
+    "city": "Dubai",
+    "area": "Dubai Design District",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "DIA-WE-N09 & N10",
+    "lat": 25.30084264,
+    "lng": 55.31934908,
+    "avgPrice": 350.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA RE 0156",
+    "lat": 25.28921796,
+    "lng": 55.29985008,
+    "avgPrice": 58.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RE - 0034",
+    "lat": 25.30085234,
+    "lng": 55.3194671,
+    "avgPrice": 365.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-WE-N09",
+    "lat": 25.29873617,
+    "lng": 55.32265139,
+    "avgPrice": 350.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-RE-0118",
+    "lat": 25.28680035,
+    "lng": 55.29755344,
+    "avgPrice": 650.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "DIB-WE-1057",
+    "lat": 25.30440895,
+    "lng": 55.32536046,
+    "avgPrice": 583.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-WE-0033",
+    "lat": 25.30060058,
+    "lng": 55.31942754,
+    "avgPrice": 514.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-WE-0036",
+    "lat": 25.29983927,
+    "lng": 55.32144701,
+    "avgPrice": 559.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-WE-N13",
+    "lat": 25.29601819,
+    "lng": 55.320148,
+    "avgPrice": 528.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-WE-0014",
+    "lat": 25.30079385,
+    "lng": 55.29533462,
+    "avgPrice": 701.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "DIA-RE-0167",
+    "lat": 25.288178,
+    "lng": 55.30058627,
+    "avgPrice": 445.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "DIA-RE-0305",
+    "lat": 25.29731808,
+    "lng": 55.31643926,
+    "avgPrice": 591.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "DIA-RE-0243",
+    "lat": 25.29605294,
+    "lng": 55.31377863,
+    "avgPrice": 630.0,
+    "city": "Dubai",
+    "area": "DUBAI ISLANDS",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RG - 65",
+    "lat": 24.94721805,
+    "lng": 55.223025,
+    "avgPrice": 0.0,
+    "city": "Dubai",
+    "area": "Dubai South",
+    "landuse": "50 THs"
+  },
+  {
+    "plotNo": "P 92 & P 95",
+    "lat": 24.87422553,
+    "lng": 55.14034835,
+    "avgPrice": 200.0,
+    "city": "Dubai",
+    "area": "Dubai South",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "RE-21",
+    "lat": 24.95038762,
+    "lng": 55.229111,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "Dubai South",
+    "landuse": "Residentai"
+  },
+  {
+    "plotNo": "5310188",
+    "lat": 24.89225474,
+    "lng": 55.06471925,
+    "avgPrice": 266.0,
+    "city": "Dubai",
+    "area": "Dubai industrial city",
+    "landuse": "Hotel Apartments+ Retail"
+  },
+  {
+    "plotNo": "6439976",
+    "lat": 25.09599204,
+    "lng": 55.33575608,
+    "avgPrice": 185.0,
+    "city": "Dubai",
+    "area": "Falcon City",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "Falcon - 6439976",
+    "lat": 25.09615491,
+    "lng": 55.33694554,
+    "avgPrice": 328.0,
+    "city": "Dubai",
+    "area": "Falcon City",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "6439978",
+    "lat": 25.09606963,
+    "lng": 55.34057186,
+    "avgPrice": 180.0,
+    "city": "Dubai",
+    "area": "Falcon City",
+    "landuse": "Residential+ retail"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.11424518,
+    "lng": 55.41175829,
+    "avgPrice": 0.0,
+    "city": "Dubai",
+    "area": "Grand Hills",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": "Al Jadaf Frist plot_250218_202943",
+    "lat": 25.2134294,
+    "lng": 55.314957,
+    "avgPrice": 205.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "3260991",
+    "lat": 25.22489715,
+    "lng": 55.33180654,
+    "avgPrice": 205.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "3261228",
+    "lat": 25.21379663,
+    "lng": 55.32947404,
+    "avgPrice": 245.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "Jaddaf - 3260887",
+    "lat": 25.22929233,
+    "lng": 55.3366937,
+    "avgPrice": 655.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "3260946",
+    "lat": 25.22473502,
+    "lng": 55.33706822,
+    "avgPrice": 614.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "Barsha South 884",
+    "lat": 25.04503985,
+    "lng": 55.18599553,
+    "avgPrice": 404.0,
+    "city": "Dubai",
+    "area": "JVT",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "03H002",
+    "lat": 25.04099887,
+    "lng": 55.1851154,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "JVT",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "03H007",
+    "lat": 25.04169168,
+    "lng": 55.18448994,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "JVT",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6453982",
+    "lat": 25.08468767,
+    "lng": 55.30106291,
+    "avgPrice": 280.0,
+    "city": "Dubai",
+    "area": "Living Legends",
+    "landuse": "Apartements-Offices"
+  },
+  {
+    "plotNo": "6453982",
+    "lat": 25.08468767,
+    "lng": 55.30106291,
+    "avgPrice": 240.0,
+    "city": "Dubai",
+    "area": "Living Legends",
+    "landuse": "Apartements"
+  },
+  {
+    "plotNo": "LIWAN Offices",
+    "lat": 25.10325732,
+    "lng": 55.37289981,
+    "avgPrice": 225.0,
+    "city": "Dubai",
+    "area": "Liwan",
+    "landuse": "Commercial"
+  },
+  {
+    "plotNo": "6453276, 6453277, 6453278, 6453279",
+    "lat": 25.09808856,
+    "lng": 55.315528,
+    "avgPrice": 285.0,
+    "city": "Dubai",
+    "area": "Majan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6453279, 6453278, 6453277",
+    "lat": 25.09808856,
+    "lng": 55.315528,
+    "avgPrice": 285.0,
+    "city": "Dubai",
+    "area": "Majan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6457780-6457781-6457782-6457783",
+    "lat": 25.09497988,
+    "lng": 55.32421562,
+    "avgPrice": 390.0,
+    "city": "Dubai",
+    "area": "Majan",
+    "landuse": "Residential + commercial"
+  },
+  {
+    "plotNo": "Al Barari 2 ready building the Neighbourhood B2 - C1",
+    "lat": 25.10106664,
+    "lng": 55.31331747,
+    "avgPrice": 1327.0,
+    "city": "Dubai",
+    "area": "Majan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "Meydan 6456416 - R7/6",
+    "lat": 25.13379611,
+    "lng": 55.35052891,
+    "avgPrice": 420.0,
+    "city": "Dubai",
+    "area": "Meydan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6456319 - D11",
+    "lat": 25.13416981,
+    "lng": 55.35092484,
+    "avgPrice": 372.0,
+    "city": "Dubai",
+    "area": "Meydan",
+    "landuse": "Residential & Offices"
+  },
+  {
+    "plotNo": "6456417 - D11",
+    "lat": 25.13505962,
+    "lng": 55.350841,
+    "avgPrice": 421.0,
+    "city": "Dubai",
+    "area": "Meydan",
+    "landuse": "2 buildings G + 5"
+  },
+  {
+    "plotNo": "6184116",
+    "lat": 25.16031419,
+    "lng": 55.32984391,
+    "avgPrice": 500.0,
+    "city": "Dubai",
+    "area": "Meydan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "MD11-E-004",
+    "lat": 25.13299346,
+    "lng": 55.34944567,
+    "avgPrice": 449.0,
+    "city": "Dubai",
+    "area": "Meydan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "MC-A-007",
+    "lat": 25.04754979,
+    "lng": 55.22895026,
+    "avgPrice": 285.0,
+    "city": "Dubai",
+    "area": "Motor City",
+    "landuse": "Mixed\nCommercial (Retail), Residential"
+  },
+  {
+    "plotNo": "RC2-8",
+    "lat": 25.1822498,
+    "lng": 55.33272372,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "Ras Al Khor ind",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "RC2/36",
+    "lat": 25.18121339,
+    "lng": 55.319807,
+    "avgPrice": 429.0,
+    "city": "Dubai",
+    "area": "Ras Al Khor ind",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "M112B",
+    "lat": 25.18429604,
+    "lng": 55.33406,
+    "avgPrice": 543.0,
+    "city": "Dubai",
+    "area": "Ras Al Khor ind",
+    "landuse": "Retail, Office, Residential"
+  },
+  {
+    "plotNo": "RC1-5",
+    "lat": 25.18192526,
+    "lng": 55.33118032,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "Ras Al Khor ind",
+    "landuse": "Residential & Retail"
+  },
+  {
+    "plotNo": "3265618 & 3265619",
+    "lat": 25.21884404,
+    "lng": 55.32205727,
+    "avgPrice": 250.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Commercial: offices, retail\nHospitality: hotel\nResidential: apartment"
+  },
+  {
+    "plotNo": "3265510, 3265511, 3265508",
+    "lat": 25.22036417,
+    "lng": 55.32871981,
+    "avgPrice": 300.0,
+    "city": "Dubai",
+    "area": "Jaddaf",
+    "landuse": "Offices, Retail, Resideint, Hotel"
+  },
+  {
+    "plotNo": "9216990-9211321-9211320",
+    "lat": 25.02021774,
+    "lng": 55.30437929,
+    "avgPrice": 123.0,
+    "city": "Dubai",
+    "area": "Shamal",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.12538941,
+    "lng": 55.38363931,
+    "avgPrice": 271.0,
+    "city": "Dubai",
+    "area": "Silicon Oasis",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "26-040",
+    "lat": 25.11831004,
+    "lng": 55.37129251,
+    "avgPrice": 973.0,
+    "city": "Dubai",
+    "area": "Silicon Oasis",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "11-014",
+    "lat": 25.12244635,
+    "lng": 55.39944004,
+    "avgPrice": 286.0,
+    "city": "Dubai",
+    "area": "Silicon Oasis",
+    "landuse": "Residential + Commercial"
+  },
+  {
+    "plotNo": "25-034",
+    "lat": 25.11987601,
+    "lng": 55.36891954,
+    "avgPrice": 416.0,
+    "city": "Dubai",
+    "area": "Silicon Oasis",
+    "landuse": "Residential + Commercial"
+  },
+  {
+    "plotNo": "3720560",
+    "lat": 25.10859606,
+    "lng": 55.17908966,
+    "avgPrice": 484.0,
+    "city": "Dubai",
+    "area": "SUFOUH GARDENS SZR",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "3720563",
+    "lat": 25.10955699,
+    "lng": 55.18064731,
+    "avgPrice": 913.0,
+    "city": "Dubai",
+    "area": "SUFOUH GARDENS SZR",
+    "landuse": "Commercial, Residential and Hospitality"
+  },
+  {
+    "plotNo": "3435555",
+    "lat": 25.18497595,
+    "lng": 55.25229307,
+    "avgPrice": 786.0,
+    "city": "Dubai",
+    "area": "SZR- Al SAFA Water Canal",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "3435555",
+    "lat": 25.18500639,
+    "lng": 55.25270939,
+    "avgPrice": 1075.0,
+    "city": "Dubai",
+    "area": "Al SAFA Water Canal",
+    "landuse": "Commercial"
+  },
+  {
+    "plotNo": "RO/15",
+    "lat": 25.02096104,
+    "lng": 55.10996094,
+    "avgPrice": 250.0,
+    "city": "Dubai",
+    "area": "WASL GATE",
+    "landuse": "Residential & Offices"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.06667313,
+    "lng": 55.12993802,
+    "avgPrice": 600.0,
+    "city": "Dubai",
+    "area": "Dubai Marina",
+    "landuse": "Offices"
+  },
+  {
+    "plotNo": "Gibson North",
+    "lat": 25.23380169,
+    "lng": 55.191416,
+    "avgPrice": 198.0,
+    "city": "Dubai",
+    "area": "World Island",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": "NO.72 , (272 to 287)",
+    "lat": 25.22032892,
+    "lng": 55.17069065,
+    "avgPrice": 390.0,
+    "city": "Dubai",
+    "area": "World Island",
+    "landuse": "Resort and serviced Villas"
+  },
+  {
+    "plotNo": "RC-RA-TH-22/6/2016",
+    "lat": 24.93202161,
+    "lng": 55.20689785,
+    "avgPrice": 45.0,
+    "city": "Dubai",
+    "area": "DWC",
+    "landuse": "Townhouses 2BR,3BR,4BR"
+  },
+  {
+    "plotNo": "RB-15",
+    "lat": 24.89151664,
+    "lng": 55.12048098,
+    "avgPrice": 150.0,
+    "city": "Dubai",
+    "area": "Dubai South",
+    "landuse": "Residential (Apartments)"
+  },
+  {
+    "plotNo": "107 Plot (513015-5132039)",
+    "lat": 24.89831456,
+    "lng": 54.96941896,
+    "avgPrice": 894.0,
+    "city": "Dubai",
+    "area": "Jebel Ali Villas",
+    "landuse": "Residential (Villas)"
+  },
+  {
+    "plotNo": "5180197",
+    "lat": 24.97573527,
+    "lng": 55.09177327,
+    "avgPrice": 276.0,
+    "city": "Dubai",
+    "area": "Jebal Ali Downtown",
+    "landuse": "Residential + Commercial"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.19556099,
+    "lng": 55.26618976,
+    "avgPrice": 0.0,
+    "city": "Dubai",
+    "area": "Downtown",
+    "landuse": null
+  },
+  {
+    "plotNo": "3343011",
+    "lat": 25.22473846,
+    "lng": 55.27673496,
+    "avgPrice": 45.0,
+    "city": "Dubai",
+    "area": "Jumeirah Garden City",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "9110116-9118351-9118361-9118380-9118354",
+    "lat": 25.07073562,
+    "lng": 55.40255673,
+    "avgPrice": 250.0,
+    "city": "Dubai",
+    "area": "Dubai Land",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "6820116",
+    "lat": 25.0439857,
+    "lng": 55.22144184,
+    "avgPrice": 160.0,
+    "city": "Dubai",
+    "area": "sports city",
+    "landuse": "Residential Apartments"
+  },
+  {
+    "plotNo": "6821292",
+    "lat": 25.03947505,
+    "lng": 55.20404815,
+    "avgPrice": 190.0,
+    "city": "Dubai",
+    "area": "sports city",
+    "landuse": "Residential Apartments"
+  },
+  {
+    "plotNo": "6854214",
+    "lat": 25.02729676,
+    "lng": 55.19223,
+    "avgPrice": 290.0,
+    "city": "Dubai",
+    "area": "IMPZ",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "9141893",
+    "lat": 24.99688033,
+    "lng": 55.36267127,
+    "avgPrice": 143.0,
+    "city": "Dubai",
+    "area": "Madinat Hind 4",
+    "landuse": "Villas"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.26191981,
+    "lng": 55.26968816,
+    "avgPrice": 1053.0,
+    "city": "Dubai",
+    "area": "Maritime city",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "4168116",
+    "lat": 25.18637639,
+    "lng": 55.39140437,
+    "avgPrice": 387.0,
+    "city": "Dubai",
+    "area": "Nad Al Hammar",
+    "landuse": null
+  },
+  {
+    "plotNo": "4168117",
+    "lat": 25.18637639,
+    "lng": 55.39140437,
+    "avgPrice": 298.0,
+    "city": "Dubai",
+    "area": "Nad Al Hammar",
+    "landuse": null
+  },
+  {
+    "plotNo": "JVC17TCP014",
+    "lat": 25.05918921,
+    "lng": 55.21804973,
+    "avgPrice": 200.0,
+    "city": "Dubai",
+    "area": "Jumeirah Village circle",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "3814750",
+    "lat": 25.12666757,
+    "lng": 55.15401127,
+    "avgPrice": 1891.0,
+    "city": "Dubai",
+    "area": "Palm Jumeirah",
+    "landuse": "Hotel units + Serviced Apartments"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.38429088,
+    "lng": 55.58324597,
+    "avgPrice": 0.0,
+    "city": "Ajman",
+    "area": "AAMARA",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "7273",
+    "lat": 25.26098274,
+    "lng": 55.58716826,
+    "avgPrice": 138.0,
+    "city": "Sharjah",
+    "area": "Tilal Al Sharjah",
+    "landuse": "Townhouses"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.33378457,
+    "lng": 55.36415127,
+    "avgPrice": null,
+    "city": "Sharjah",
+    "area": null,
+    "landuse": "Residential and Mall"
+  },
+  {
+    "plotNo": "Z2",
+    "lat": 25.69042519,
+    "lng": 55.73529727,
+    "avgPrice": 528.0,
+    "city": "RAK",
+    "area": "Marjan",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "2.APT.005B",
+    "lat": 25.68301165,
+    "lng": 55.74449548,
+    "avgPrice": 536.0,
+    "city": "RAK",
+    "area": "Marjan",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": "3 Plots Marjan Direct",
+    "lat": 25.68096263,
+    "lng": 55.74272128,
+    "avgPrice": 0.0,
+    "city": "RAK",
+    "area": "Marjan",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "Marjan Ready Project",
+    "lat": 25.6862493,
+    "lng": 55.73877912,
+    "avgPrice": 819.0,
+    "city": "RAK",
+    "area": "Marjan",
+    "landuse": "6 bldg + Retail"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.56796392,
+    "lng": 55.64690549,
+    "avgPrice": 0.0,
+    "city": "UAQ",
+    "area": "UAQ Beach Front",
+    "landuse": "Master community"
+  },
+  {
+    "plotNo": null,
+    "lat": 25.56796392,
+    "lng": 55.64690549,
+    "avgPrice": 0.0,
+    "city": "UAQ",
+    "area": "UAQ Beach Front",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": null,
+    "lat": 30.14543818,
+    "lng": 30.83306626,
+    "avgPrice": 0.0,
+    "city": "Cairo",
+    "area": "Alex cairo Road",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": null,
+    "lat": 30.07994015,
+    "lng": 30.94944152,
+    "avgPrice": 0.0,
+    "city": "Cairo",
+    "area": "Sphinx",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "City of the sun",
+    "lat": 29.87465446,
+    "lng": 31.13226481,
+    "avgPrice": 0.0,
+    "city": "Giza",
+    "area": "Giza",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": "WW55",
+    "lat": 30.04303306,
+    "lng": 31.50904326,
+    "avgPrice": 0.0,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Mixed Use - Master"
+  },
+  {
+    "plotNo": "9",
+    "lat": 30.04732955,
+    "lng": 31.50669046,
+    "avgPrice": 25000.0,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Residential- Villas"
+  },
+  {
+    "plotNo": "Towers",
+    "lat": 30.04687956,
+    "lng": 31.6100116,
+    "avgPrice": 0.0,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Mixed Use"
+  },
+  {
+    "plotNo": "Zomra East - New Cairo",
+    "lat": 30.05738836,
+    "lng": 31.53697373,
+    "avgPrice": 0.0,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Mixed Use"
+  },
+  {
+    "plotNo": "550 Feddan plot",
+    "lat": 30.07058825,
+    "lng": 31.53490401,
+    "avgPrice": null,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Mixed Use"
+  },
+  {
+    "plotNo": "750F investors Area",
+    "lat": 29.98267822,
+    "lng": 31.49240316,
+    "avgPrice": null,
+    "city": "New Cairo",
+    "area": "New Cairo",
+    "landuse": "Residential Villas  + Commercial"
+  },
+  {
+    "plotNo": "93256 - Sahel Swan",
+    "lat": 31.08071728,
+    "lng": 28.053353,
+    "avgPrice": 0.0,
+    "city": "Northcoast",
+    "area": "Fuka",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "W55",
+    "lat": 31.07958168,
+    "lng": 27.96752712,
+    "avgPrice": 1489.0,
+    "city": "Northcoast",
+    "area": "Northcoast",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "Guhaina",
+    "lat": 30.01149796,
+    "lng": 30.98201064,
+    "avgPrice": 0.0,
+    "city": "Sheikh Zayed City",
+    "area": "SZR",
+    "landuse": "Mixed use"
+  },
+  {
+    "plotNo": "Marina 5 Ready project",
+    "lat": 30.84826774,
+    "lng": 28.9810366,
+    "avgPrice": 183122.0,
+    "city": "Northcoast",
+    "area": "Marina",
+    "landuse": "serviced villas and Chalets"
+  },
+  {
+    "plotNo": "Zaytouna beach",
+    "lat": 27.40052598,
+    "lng": 33.68105587,
+    "avgPrice": 0.0,
+    "city": "Gouna",
+    "area": "Zaytouna beach",
+    "landuse": null
+  },
+  {
+    "plotNo": "11-583-163",
+    "lat": 30.05232906,
+    "lng": 31.0063416,
+    "avgPrice": 0.0,
+    "city": "Sheikh Zayed City",
+    "area": "Al Thawra El Khadra",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "Boulevard",
+    "lat": 24.77679744,
+    "lng": 46.59750534,
+    "avgPrice": 0.0,
+    "city": "Riyadh",
+    "area": "Boulevard",
+    "landuse": "Hotel / Branded residence"
+  },
+  {
+    "plotNo": null,
+    "lat": 39.67284201,
+    "lng": -8.641549684,
+    "avgPrice": 0.0,
+    "city": "Portugal",
+    "area": "Portugal Plot",
+    "landuse": "Master community"
+  },
+  {
+    "plotNo": "Burj Resort",
+    "lat": 34.3811627,
+    "lng": 35.76515404,
+    "avgPrice": 450.0,
+    "city": "Balamand",
+    "area": "Horayshah",
+    "landuse": "Resort (villas and Chalets)"
+  },
+  {
+    "plotNo": "Island plot 11-3",
+    "lat": 41.6512001,
+    "lng": 41.66557624,
+    "avgPrice": null,
+    "city": "Batumi",
+    "area": "Batumi",
+    "landuse": null
+  },
+  {
+    "plotNo": "Ellinikon",
+    "lat": 37.88099819,
+    "lng": 23.73414835,
+    "avgPrice": 3790.0,
+    "city": "Athens",
+    "area": "Ellinikon",
+    "landuse": "Residential"
+  },
+  {
+    "plotNo": "???? 050412519001",
+    "lat": 37.87072004,
+    "lng": 23.73713771,
+    "avgPrice": 1885.0,
+    "city": "Glyfada",
+    "area": "Onassis house",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "50412302010",
+    "lat": 37.85840447,
+    "lng": 23.75356815,
+    "avgPrice": 2135.0,
+    "city": "Glyfada",
+    "area": "Next to dusit",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "50412206003",
+    "lat": 37.86022019,
+    "lng": 23.75230807,
+    "avgPrice": null,
+    "city": "Glyfada",
+    "area": "Glyfada",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "50412203005",
+    "lat": 37.86244836,
+    "lng": 23.75373229,
+    "avgPrice": null,
+    "city": "Glyfada",
+    "area": "Glyfada",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "Lampraki",
+    "lat": 37.86126408,
+    "lng": 23.75056177,
+    "avgPrice": 7849.0,
+    "city": "Glyfada",
+    "area": "Lampraki-Glyfada",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "Posidonio Music Hall",
+    "lat": 37.88111438,
+    "lng": 23.73037531,
+    "avgPrice": 9048.0,
+    "city": "Glyfada",
+    "area": "Posidonio",
+    "landuse": "Hotel"
+  },
+  {
+    "plotNo": "Babel Towers",
+    "lat": 33.27720302,
+    "lng": 44.36181846,
+    "avgPrice": 400.0,
+    "city": "Baghdad",
+    "area": "Babel Towers",
+    "landuse": "Mixed use (Residential and commercial)"
+  }
+];
+
+// Init map roughly centered between UAE / Med / Europe
+var map = L.map('map').setView([30, 25], 4);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 20,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+function getColor(price) {
+  if (price == null || isNaN(price) || price <= 0) return '#AAAAAA';
+  if (price >= 1000) return '#800026';
+  if (price >= 800) return '#BD0026';
+  if (price >= 600) return '#E31A1C';
+  if (price >= 400) return '#FC4E2A';
+  if (price >= 200) return '#FD8D3C';
+  return '#FEB24C';
+}
+
+var markerGroup = L.layerGroup().addTo(map);
+
+// Core filter + map update
+function updateMarkers(fitBounds) {
+  var city = document.getElementById("cityFilter").value;
+  var area = document.getElementById("areaFilter").value;
+  var maxPrice = parseFloat(document.getElementById("priceFilter").value);
+  var searchText = document.getElementById("plotSearch").value.toLowerCase().trim();
+
+  markerGroup.clearLayers();
+
+  var visibleLatLngs = [];
+
+  plotData.forEach(function(p) {
+    if (p.lat == null || p.lng == null) return;
+
+    var price = (p.avgPrice != null && !isNaN(p.avgPrice)) ? p.avgPrice : null;
+
+    // strict price filter: only plots with a price and within range are included
+    var matchesPrice = (price != null && !isNaN(price) && price <= maxPrice);
+    var matchesCity = (!city || p.city === city);
+    var matchesArea = (!area || p.area === area);
+    var matchesSearch = (!searchText || (p.plotNo && p.plotNo.toLowerCase().includes(searchText)));
+
+    if (matchesCity && matchesArea && matchesPrice && matchesSearch) {
+      var latlng = L.latLng(p.lat, p.lng);
+      visibleLatLngs.push(latlng);
+
+      var marker = L.circleMarker(latlng, {
+        radius: 7,
+        fillOpacity: 0.9,
+        color: "#000",
+        weight: 1,
+        fillColor: getColor(price)
+      });
+
+      var priceText = (price != null)
+        ? "AED " + price.toLocaleString() + " / ft² GFA"
+        : "N/A";
+
+      var popupHtml =
+        "<b>Plot:</b> " + (p.plotNo || "-") + "<br>" +
+        "<b>City:</b> " + (p.city || "-") + "<br>" +
+        "<b>Area:</b> " + (p.area || "-") + "<br>" +
+        "<b>Land use:</b> " + (p.landuse || "-") + "<br>" +
+        "<b>Avg price:</b> " + priceText;
+
+      marker.bindPopup(popupHtml);
+      markerGroup.addLayer(marker);
+    }
+  });
+
+  if (fitBounds && visibleLatLngs.length > 0) {
+    if (visibleLatLngs.length === 1) {
+      map.setView(visibleLatLngs[0], 16);
+    } else {
+      var bounds = L.latLngBounds(visibleLatLngs);
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+  }
+}
+
+// Populate filters
+function loadCityFilter() {
+  var cities = [];
+  plotData.forEach(function(p) {
+    if (p.city && !cities.includes(p.city)) {
+      cities.push(p.city);
+    }
+  });
+  cities.sort();
+  var select = document.getElementById("cityFilter");
+  cities.forEach(function(c) {
+    var opt = document.createElement("option");
+    opt.value = c;
+    opt.innerHTML = c;
+    select.appendChild(opt);
+  });
+}
+
+function loadAreaFilter() {
+  var areas = [];
+  plotData.forEach(function(p) {
+    if (p.area && !areas.includes(p.area)) {
+      areas.push(p.area);
+    }
+  });
+  areas.sort();
+  var select = document.getElementById("areaFilter");
+  areas.forEach(function(a) {
+    var opt = document.createElement("option");
+    opt.value = a;
+    opt.innerHTML = a;
+    select.appendChild(opt);
+  });
+}
+
+function loadPlotList() {
+  var plots = [];
+  plotData.forEach(function(p) {
+    if (p.plotNo && !plots.includes(p.plotNo)) {
+      plots.push(p.plotNo);
+    }
+  });
+  plots.sort();
+  var dl = document.getElementById("plotList");
+  plots.forEach(function(pl) {
+    var opt = document.createElement("option");
+    opt.value = pl;
+    dl.appendChild(opt);
+  });
+}
+
+// Init price slider based on data
+(function initPriceSlider() {
+  var maxDataPrice = 0;
+  plotData.forEach(function(p) {
+    if (p.avgPrice != null && !isNaN(p.avgPrice) && p.avgPrice > maxDataPrice) {
+      maxDataPrice = p.avgPrice;
+    }
+  });
+  var slider = document.getElementById("priceFilter");
+  if (maxDataPrice > 0) {
+    var roundedMax = Math.ceil(maxDataPrice / 100) * 100;
+    slider.max = roundedMax;
+    slider.value = roundedMax;
+    document.getElementById("priceValue").innerHTML = "Up to " + roundedMax.toLocaleString();
+  }
+})();
+
+// Initial setup
+loadCityFilter();
+loadAreaFilter();
+loadPlotList();
+updateMarkers(true);
+
+// Filter events: always refit on changes
+document.getElementById("cityFilter").addEventListener("change", function() {
+  updateMarkers(true);
+});
+document.getElementById("areaFilter").addEventListener("change", function() {
+  updateMarkers(true);
+});
+document.getElementById("priceFilter").addEventListener("input", function() {
+  document.getElementById("priceValue").innerHTML = "Up to " + parseFloat(this.value).toLocaleString();
+  updateMarkers(true);
+});
+document.getElementById("plotSearch").addEventListener("input", function() {
+  updateMarkers(true);
+});
+
+// Clear filters button
+document.getElementById("clearBtn").addEventListener("click", function() {
+  document.getElementById("cityFilter").value = "";
+  document.getElementById("areaFilter").value = "";
+  var slider = document.getElementById("priceFilter");
+  slider.value = slider.max;
+  document.getElementById("priceValue").innerHTML = "Up to " + parseFloat(slider.max).toLocaleString();
+  document.getElementById("plotSearch").value = "";
+  updateMarkers(true);
+});
+</script>
+
+</body>
+</html>
